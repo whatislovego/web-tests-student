@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { baseURL } from './configs/environment.js';
 
 export default defineConfig({
   testDir: './tests',
@@ -9,9 +10,9 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: 'https://testboard.avito.com',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    baseURL,
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
