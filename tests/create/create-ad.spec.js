@@ -16,7 +16,8 @@ test.describe('Создание объявления', () => {
             price: 15000,
             quantity: 4,
         };
-        const expectedPricePattern = new RegExp(String(adData.price).replace(/\B(?=(\d{3})+(?!\d))/g, '\\s*'));
+        const formattedPrice = String(adData.price).replace(/\B(?=(\d{3})+(?!\d))/g, '\\s*');
+        const expectedPricePattern = new RegExp(`^${formattedPrice}\\s*₽$`);
 
         const createPage = new CreateAdPage(authedPage);
         const mainPage = new MainPage(authedPage);
@@ -33,10 +34,9 @@ test.describe('Создание объявления', () => {
         await createPage.uploadPhoto();
 
         const createResponse = await createPage.submitAndWaitForCreateResponse();
-        const createdJson = await createResponse.json().catch(() => null);
-        if (createdJson?.id) {
-            registerAdForCleanup(createdJson.id);
-        }
+        const createdJson = await createResponse.json();
+        expect(createdJson?.id).toBeTruthy();
+        registerAdForCleanup(createdJson.id);
         expect(createResponse.status()).toBe(201);
 
         // Assert 1: Проверка в «Мои объявления»
@@ -56,8 +56,8 @@ test.describe('Создание объявления', () => {
         await mainPage.openCardByTitle(adData.title);
         await expect(detailPage.title).toHaveText(adData.title);
         await expect(detailPage.description).toHaveText(adData.description);
-        await expect(detailPage.price).toContainText(expectedPricePattern);
-        await expect(detailPage.quantity).toContainText(String(adData.quantity));
+        await expect(detailPage.price).toHaveText(expectedPricePattern);
+        await expect(detailPage.quantity).toHaveText(`В наличии ${adData.quantity} шт.`);
         await expect(detailPage.photos.first()).toBeVisible();
     });
 
@@ -85,6 +85,7 @@ test.describe('Создание объявления', () => {
         await createPage.fillTitle('Тестовое объявление с большой ценой');
         await createPage.fillDescription('Корректное описание товара');
         await createPage.fillPrice(1000001);
+        await createPage.setQuantity(5);
         await createPage.uploadPhoto();
 
         // Act
@@ -95,6 +96,7 @@ test.describe('Создание объявления', () => {
         await expect(createPage.titleInput).toHaveValue('Тестовое объявление с большой ценой');
         await expect(createPage.descriptionInput).toHaveValue('Корректное описание товара');
         await expect(createPage.priceInput).toHaveValue('1000001');
+        await expect(createPage.quantityInput).toHaveValue('5');
         expect(requestTracker.sent).toBe(false);
     });
 

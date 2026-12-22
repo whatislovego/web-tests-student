@@ -15,22 +15,29 @@ export const test = base.extend({
         await use(page);
     },
 
-    // Регистрирует ID созданного в тесте объявления и удаляет его после завершения теста (проверяя владельца)
+    // Регистрирует ID созданного в тесте объявления и гарантированно удаляет его после теста (проверяя владельца)
     registerAdForCleanup: async ({ request, authData }, use) => {
         const createdIds = [];
         await use((id) => {
-            if (id) createdIds.push(id);
+            if (!id) {
+                throw new Error('Попытка зарегистрировать пустой ID объявления для очистки');
+            }
+            createdIds.push(id);
         });
 
+        const cleanupErrors = [];
         for (const id of createdIds) {
             try {
                 await deleteAdvertisementIfOwned(request, authData.token, id, authData.user.id);
             } catch (error) {
-                console.error(`Не удалось удалить тестовое объявление ${id}:`, error);
+                cleanupErrors.push(`Объявление ${id}: ${error.message}`);
             }
         }
-    },
 
+        if (cleanupErrors.length > 0) {
+            throw new Error(`Ошибка очистки тестовых данных:\n${cleanupErrors.join('\n')}`);
+        }
+    },
 
     // Создаёт одно объявление через API от имени учебного пользователя для тестов избранного гостем
     testAd: async ({ request, authData, registerAdForCleanup }, use) => {
@@ -48,7 +55,7 @@ export const test = base.extend({
     // Создаёт два объявления через API от имени учебного пользователя для проверки поиска в избранном
     twoTestAds: async ({ request, authData, registerAdForCleanup }, use) => {
         const ad1 = await createAdvertisement(request, authData.token, {
-            title: `Альфа ноутбук ${randomUUID()}`,
+            title: `Альфа ноутбук ${randomUUID().slice(0, 8)}`,
             description: 'Описание первого товара',
             price: 50000,
             quantity: 1,
@@ -56,7 +63,7 @@ export const test = base.extend({
         registerAdForCleanup(ad1.id);
 
         const ad2 = await createAdvertisement(request, authData.token, {
-            title: `Бета смартфон ${randomUUID()}`,
+            title: `Бета смартфон ${randomUUID().slice(0, 8)}`,
             description: 'Описание второго товара',
             price: 30000,
             quantity: 1,

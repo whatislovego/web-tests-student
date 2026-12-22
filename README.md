@@ -28,7 +28,7 @@
 
 3. Создайте локальный файл `.env` на основе `.env.example` и укажите данные учебного пользователя:
    ```env
-   BASE_URL=https://avito.com
+   BASE_URL=https://testboard.avito.com
    E2E_USER_EMAIL=your-email@example.com
    E2E_USER_PASSWORD=your-password
    ```
